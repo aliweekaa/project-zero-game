@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#07080c">
+<title>PROJECT ZERO</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#07080c; overflow:hidden; }
+  body { font-family: ui-monospace, Menlo, monospace; color:#cfe7ff; -webkit-user-select:none; user-select:none; touch-action:none; }
+  #game { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  canvas { display:block; touch-action:none; }
+  #gf-load { position:fixed; inset:0; display:grid; place-items:center; color:#8fe3c2; font-size:13px; }
+  #gf-error { position:fixed; inset-inline:0; bottom:0; max-height:40%; overflow:auto; margin:0; padding:8px 10px;
+              background:rgba(120,10,10,.92); color:#fff; font-size:12px; white-space:pre-wrap; display:none; z-index:9999; }
+</style>
+</head>
+<body>
+<div id="gf-load">loading…</div>
+<div id="game"></div>
+<pre id="gf-error"></pre>
+<script>window.GF_ASSET_PARTS = [];</script>
+<script src="a1.js"></script>
+<script src="a2.js"></script>
+<script src="a3.js"></script>
+<script src="a4.js"></script>
+<script src="a5.js"></script>
+<script>
+  window.GF_CONFIG = {"title":"PROJECT ZERO","subtitle":"Survive the dark. Restore the power. Reach the exit.","version":5,"engine":"phaser4","world":{"width":1280,"height":960},"palette":{"bg":"#07080c","floor":"#151a22","wall":"#2b3442","player":"#8fe3c2","playerDark":"#3f8f78","enemy":"#c9463f","enemyEye":"#ffd9a0","pickup":"#6fd3ff","door":"#c9a227","doorOpen":"#7cff9b","accent":"#9ad7ff"},"levels":[{"id":"floor-1","name":"Basement","walls":[[0,0,1280,40],[0,920,1280,40],[0,0,40,960],[1240,0,40,960],[231,606,270,117],[558,692,249,208]],"playerStart":{"x":110,"y":110},"pickups":[{"x":152,"y":782},{"x":1135,"y":303},{"x":532,"y":497}],"exit":{"x":1130,"y":800},"enemy":{"x":700,"y":520,"speed":62,"chase":156,"count":1},"fog":0.78},{"id":"floor-2","name":"Maintenance","walls":[[0,0,1280,40],[0,920,1280,40],[0,0,40,960],[1240,0,40,960],[969,166,133,248],[786,260,94,193],[792,311,179,249],[66,392,256,252]],"playerStart":{"x":110,"y":110},"pickups":[{"x":1075,"y":714},{"x":790,"y":635},{"x":621,"y":605}],"exit":{"x":1130,"y":800},"enemy":{"x":700,"y":520,"speed":74,"chase":168,"count":2},"fog":0.8200000000000001},{"id":"floor-3","name":"Reactor","walls":[[0,0,1280,40],[0,920,1280,40],[0,0,40,960],[1240,0,40,960],[342,147,86,235],[1038,408,95,148],[141,461,198,91],[380,112,269,192],[553,686,214,164],[320,128,82,199]],"playerStart":{"x":110,"y":110},"pickups":[{"x":720,"y":139},{"x":1067,"y":614},{"x":130,"y":376}],"exit":{"x":1130,"y":800},"enemy":{"x":700,"y":520,"speed":86,"chase":180,"count":3},"fog":0.86}],"tuning":{"playerSpeed":190,"sprintSpeed":285,"staminaMax":120,"staminaDrain":30,"staminaRegen":20,"cellNeeded":3},"saveKey":"gameforge.prj_7f6354d0e1629278.save","seed":"prj_7f6354d0e1629278"};
+  window.__GF_ERRORS = [];
+  (function () {
+    function show(m) {
+      window.__GF_ERRORS.push(String(m));
+      var el = document.getElementById('gf-error');
+      if (el) { el.style.display = 'block'; el.textContent = 'Runtime error:\n' + window.__GF_ERRORS.join('\n'); }
+    }
+    window.addEventListener('error', function (e) { show(e.message || e.error || 'error'); });
+    window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e.reason && e.reason.message || e.reason)); });
+  })();
+  (async function () {
+    try {
+      var parts = window.GF_ASSET_PARTS || [], acc = {};
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        acc[p[0]] = (acc[p[0]] || '') + p[2];
+        acc['mime:' + p[0]] = p[1];
+      }
+      var assets = {};
+      for (var k in acc) {
+        if (k.indexOf('mime:') === 0) continue;
+        assets[k] = 'data:' + acc['mime:' + k] + ';base64,' + acc[k];
+      }
+      window.GF_CONFIG.assets = assets;
+      var files = ["e1.txt","e2.txt","e3.txt","e4.txt","e5.txt","e6.txt","e7.txt","e8.txt"];
+      var src = '';
+      for (var j = 0; j < files.length; j++) {
+        var r = await fetch(files[j], { cache: 'force-cache' });
+        if (!r.ok) throw new Error('engine part ' + files[j] + ' -> HTTP ' + r.status);
+        src += await r.text();
+      }
+      var s = document.createElement('script');
+      s.textContent = src;
+      document.head.appendChild(s);
+      var g = document.createElement('script');
+      g.src = 'game.js';
+      document.body.appendChild(g);
+      var load = document.getElementById('gf-load');
+      if (load) load.remove();
+    } catch (e) {
+      var el = document.getElementById('gf-error');
+      if (el) { el.style.display = 'block'; el.textContent = 'Boot failed: ' + (e && e.message); }
+    }
+  })();
+</script>
+</body>
+</html>
