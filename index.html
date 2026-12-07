@@ -12,15 +12,31 @@
   body { font-family: ui-monospace, Menlo, monospace; color:#cfe7ff; -webkit-user-select:none; user-select:none; touch-action:none; }
   #game { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
   canvas { display:block; touch-action:none; }
-  #gf-load { position:fixed; inset:0; display:grid; place-items:center; color:#8fe3c2; font-size:13px; }
+  #gf-load { position:fixed; inset:0; display:grid; place-items:center; padding:24px; box-sizing:border-box; color:#8fe3c2; font-size:13px; text-align:center; }
+  #gf-load .t { font-size:15px; letter-spacing:2px; color:#e8f4ff; margin-bottom:14px; }
+  #gf-load .bar { width:min(260px, 70vw); height:4px; background:#16202b; border-radius:2px; overflow:hidden; margin:0 auto 10px; }
+  #gf-load .fill { height:100%; width:0%; background:#8fe3c2; transition:width .25s ease-out; }
+  #gf-load .s { font-size:11px; color:#5d7186; min-height:16px; }
   #gf-error { position:fixed; inset-inline:0; bottom:0; max-height:40%; overflow:auto; margin:0; padding:8px 10px;
               background:rgba(120,10,10,.92); color:#fff; font-size:12px; white-space:pre-wrap; display:none; z-index:9999; }
+  #gf-retry { position:fixed; left:50%; transform:translateX(-50%); top:58%; display:none; z-index:10000;
+              background:#1c6b52; color:#fff; border:0; border-radius:6px; padding:12px 20px; font:13px ui-monospace, Menlo, monospace; }
 </style>
 </head>
 <body>
-<div id="gf-load">loading…</div>
+<div id="gf-load">
+  <div>
+    <div class="t">PROJECT ZERO</div>
+    <div class="bar"><div class="fill" id="gf-fill"></div></div>
+    <div class="s" id="gf-status">starting…</div>
+  </div>
+</div>
 <div id="game"></div>
 <pre id="gf-error"></pre>
+<button id="gf-retry" type="button">RELOAD THE GAME</button>
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;color:#cfe7ff;font:14px monospace;padding:24px;text-align:center">
+  PROJECT ZERO needs JavaScript. Turn it on in your browser and reload this page.
+</div></noscript>
 <script>window.GF_ASSET_PARTS = [];</script>
 <script src="a1.js"></script>
 <script src="a2.js"></script>
@@ -31,6 +47,13 @@
   window.GF_CONFIG = {"title":"PROJECT ZERO","subtitle":"Survive the dark. Restore the power. Reach the exit.","version":5,"engine":"phaser4","world":{"width":1280,"height":960},"palette":{"bg":"#07080c","floor":"#151a22","wall":"#2b3442","player":"#8fe3c2","playerDark":"#3f8f78","enemy":"#c9463f","enemyEye":"#ffd9a0","pickup":"#6fd3ff","door":"#c9a227","doorOpen":"#7cff9b","accent":"#9ad7ff"},"levels":[{"id":"floor-1","name":"Basement","walls":[[0,0,1280,40],[0,920,1280,40],[0,0,40,960],[1240,0,40,960],[231,606,270,117],[558,692,249,208]],"playerStart":{"x":110,"y":110},"pickups":[{"x":152,"y":782},{"x":1135,"y":303},{"x":532,"y":497}],"exit":{"x":1130,"y":800},"enemy":{"x":700,"y":520,"speed":62,"chase":156,"count":1},"fog":0.78},{"id":"floor-2","name":"Maintenance","walls":[[0,0,1280,40],[0,920,1280,40],[0,0,40,960],[1240,0,40,960],[969,166,133,248],[786,260,94,193],[792,311,179,249],[66,392,256,252]],"playerStart":{"x":110,"y":110},"pickups":[{"x":1075,"y":714},{"x":790,"y":635},{"x":621,"y":605}],"exit":{"x":1130,"y":800},"enemy":{"x":700,"y":520,"speed":74,"chase":168,"count":2},"fog":0.8200000000000001},{"id":"floor-3","name":"Reactor","walls":[[0,0,1280,40],[0,920,1280,40],[0,0,40,960],[1240,0,40,960],[342,147,86,235],[1038,408,95,148],[141,461,198,91],[380,112,269,192],[553,686,214,164],[320,128,82,199]],"playerStart":{"x":110,"y":110},"pickups":[{"x":720,"y":139},{"x":1067,"y":614},{"x":130,"y":376}],"exit":{"x":1130,"y":800},"enemy":{"x":700,"y":520,"speed":86,"chase":180,"count":3},"fog":0.86}],"tuning":{"playerSpeed":190,"sprintSpeed":285,"staminaMax":120,"staminaDrain":30,"staminaRegen":20,"cellNeeded":3},"saveKey":"gameforge.prj_7f6354d0e1629278.save","seed":"prj_7f6354d0e1629278"};
   window.__GF_ERRORS = [];
   (function () {
+    var statusEl = document.getElementById('gf-status');
+    var fillEl = document.getElementById('gf-fill');
+    var retryEl = document.getElementById('gf-retry');
+    function status(text, pct) {
+      if (statusEl) statusEl.textContent = text;
+      if (fillEl && typeof pct === 'number') fillEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    }
     function show(m) {
       window.__GF_ERRORS.push(String(m));
       var el = document.getElementById('gf-error');
@@ -38,40 +61,89 @@
     }
     window.addEventListener('error', function (e) { show(e.message || e.error || 'error'); });
     window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e.reason && e.reason.message || e.reason)); });
-  })();
-  (async function () {
-    try {
-      var parts = window.GF_ASSET_PARTS || [], acc = {};
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i];
-        acc[p[0]] = (acc[p[0]] || '') + p[2];
-        acc['mime:' + p[0]] = p[1];
-      }
-      var assets = {};
-      for (var k in acc) {
-        if (k.indexOf('mime:') === 0) continue;
-        assets[k] = 'data:' + acc['mime:' + k] + ';base64,' + acc[k];
-      }
-      window.GF_CONFIG.assets = assets;
-      var files = ["e1.txt","e2.txt","e3.txt","e4.txt","e5.txt","e6.txt","e7.txt","e8.txt"];
-      var src = '';
-      for (var j = 0; j < files.length; j++) {
-        var r = await fetch(files[j], { cache: 'force-cache' });
-        if (!r.ok) throw new Error('engine part ' + files[j] + ' -> HTTP ' + r.status);
-        src += (await r.text()).replace(/[\r\n]+$/, '');
-      }
-      var s = document.createElement('script');
-      s.textContent = src;
-      document.head.appendChild(s);
-      var g = document.createElement('script');
-      g.src = 'game.js';
-      document.body.appendChild(g);
-      var load = document.getElementById('gf-load');
-      if (load) load.remove();
-    } catch (e) {
+    function fail(message) {
+      status('the game could not start', 100);
       var el = document.getElementById('gf-error');
-      if (el) { el.style.display = 'block'; el.textContent = 'Boot failed: ' + (e && e.message); }
+      if (el) {
+        el.style.display = 'block';
+        el.textContent = 'PROJECT ZERO could not start on this connection.\n\n' + message +
+          '\n\nCheck that you are online and press the button below.';
+      }
+      if (retryEl) { retryEl.style.display = 'block'; retryEl.onclick = function () { location.reload(); }; }
     }
+    // One engine part, with a timeout and one retry: a stalled request must never hang the page.
+    async function part(name, attempt) {
+      attempt = attempt || 1;
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 25000);
+      try {
+        var r = await fetch(name, { cache: 'force-cache', signal: ctrl.signal });
+        if (!r.ok) throw new Error(name + ' -> HTTP ' + r.status);
+        return await r.text();
+      } catch (e) {
+        if (attempt < 2) { return part(name, attempt + 1); }
+        throw new Error(name + ' failed twice: ' + (e && e.message || e));
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    (async function () {
+      try {
+        status('reading assets…', 5);
+        var parts = window.GF_ASSET_PARTS || [], acc = {};
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          acc[p[0]] = (acc[p[0]] || '') + p[2];
+          acc['mime:' + p[0]] = p[1];
+        }
+        var assets = {};
+        for (var k in acc) {
+          if (k.indexOf('mime:') === 0) continue;
+          assets[k] = 'data:' + acc['mime:' + k] + ';base64,' + acc[k];
+        }
+        window.GF_CONFIG.assets = assets;
+
+        // All engine parts at once: eight serial round trips is what made the page sit on
+        // "loading…" for seconds on a phone.
+        var files = ["e1.txt","e2.txt","e3.txt","e4.txt","e5.txt","e6.txt","e7.txt","e8.txt"];
+        var done = 0;
+        status('loading the engine… 0/' + files.length, 10);
+        var texts = await Promise.all(files.map(function (f) {
+          return part(f).then(function (t) {
+            done++;
+            status('loading the engine… ' + done + '/' + files.length, 10 + Math.round(80 * done / files.length));
+            return t;
+          });
+        }));
+        var src = texts.map(function (t) { return t.replace(/[\r\n]+$/, ''); }).join('');
+
+        status('starting…', 92);
+        var s = document.createElement('script');
+        s.textContent = src;
+        document.head.appendChild(s);
+        var g = document.createElement('script');
+        g.src = 'game.js';
+        g.onerror = function () { fail('game.js did not load.'); };
+        document.body.appendChild(g);
+
+        // The loader goes away only once the game has actually drawn a canvas.
+        var waited = 0;
+        var iv = setInterval(function () {
+          waited += 100;
+          if (document.querySelector('canvas')) {
+            clearInterval(iv);
+            var load = document.getElementById('gf-load');
+            if (load) load.remove();
+            if (statusEl) statusEl.textContent = '';
+          } else if (waited > 20000) {
+            clearInterval(iv);
+            fail('the engine loaded but the game never drew. This device may not support WebGL.');
+          }
+        }, 100);
+      } catch (e) {
+        fail(e && e.message || String(e));
+      }
+    })();
   })();
 </script>
 </body>
